@@ -107,7 +107,7 @@ supabase secrets set APP_ORIGINS=https://luckyfreaksl.github.io,http://localhost
 npm run db:types
 ```
 
-`db:push` legt Tabellen, Rechte und die Prüfarten (HU, SP, UVV, Tacho …) an. `db:types` erzeugt `src/lib/database.types.ts` neu aus der echten Datenbank.
+`db:push` legt Tabellen, Rechte und die Prüfarten (HU, SP, UVV, Tacho …) an. `db:types` erzeugt `src/lib/database.types.ts` neu aus der echten Datenbank (nie von Hand ändern – Ergänzungen stehen in `src/lib/datenbank.ts`).
 
 ### 4. Anmeldung (Auth) einstellen
 

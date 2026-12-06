@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import type { Database } from './database.types'
+import type { Database } from './datenbank'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
@@ -29,6 +29,8 @@ export function fehlertext(fehler: unknown): string {
   if (/Invalid login credentials/i.test(msg)) return 'Personalnummer oder PIN falsch.'
   if (/Token has expired|otp.*(expired|invalid)/i.test(msg)) return 'Der Code ist abgelaufen oder falsch. Bitte neu anfordern.'
   if (/rate limit|too many/i.test(msg)) return 'Zu viele Versuche. Bitte einige Minuten warten.'
+  if (/Signups not allowed/i.test(msg)) return 'Für diese E-Mail-Adresse ist kein Zugang eingerichtet. Bitte im Büro melden.'
+  if (f.status === 504 || /deadline exceeded|HTTP 504/i.test(msg)) return 'Der Server hat zu lange gebraucht. Bitte erneut versuchen.'
   return msg
 }
 

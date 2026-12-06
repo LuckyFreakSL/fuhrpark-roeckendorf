@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { ChevronRight } from 'lucide-react'
 import { formatDatum } from '@shared/fristen/datum.ts'
-import type { Views } from '@/lib/database.types'
+import type { Views } from '@/lib/datenbank'
 import { formatZahl } from '@/lib/labels'
 import { AMPEL_RAND, AmpelMarke } from '@/components/ui'
 import { restText, type MitAmpel } from './fristen'

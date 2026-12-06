@@ -1,249 +1,679 @@
-// Vorläufig von Hand gepflegt – nach `supabase link` mit `npm run db:types` neu erzeugen.
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
-
-type Ts = string // timestamptz als ISO-String
-type Datum = string // date als "YYYY-MM-DD"
-
-type Rolle = 'admin' | 'kolonnenfuehrer' | 'fahrer'
-type ZugangArt = 'keiner' | 'email' | 'pin'
-type FahrzeugArt =
-  | 'pkw'
-  | 'transporter'
-  | 'lkw'
-  | 'lof_zugmaschine'
-  | 'kommunaltrecker'
-  | 'radlader'
-  | 'bagger'
-  | 'anhaenger'
-  | 'brechanlage'
-  | 'sonstiges'
-type FahrzeugStatus = 'aktiv' | 'werkstatt' | 'gesperrt' | 'abgemeldet'
-type PruefObjekt = 'fahrzeug' | 'geraet' | 'mitarbeiter'
-type FaelligkeitQuelle = 'berechnet' | 'manuell' | 'import'
-type PruefErgebnis = 'ohne_maengel' | 'geringe_maengel' | 'erhebliche_maengel' | 'nicht_bestanden'
-
-type KolonneRow = {
-  id: string
-  name: string
-  aktiv: boolean
-  erstellt_am: Ts
-}
-
-type MitarbeiterRow = {
-  id: string
-  user_id: string | null
-  personalnummer: string | null
-  vorname: string
-  nachname: string
-  email: string | null
-  telefon: string | null
-  rolle: Rolle
-  ist_geschaeftsfuehrung: boolean
-  kolonne_id: string | null
-  zugang: ZugangArt
-  aktiv: boolean
-  erstellt_am: Ts
-  aktualisiert_am: Ts
-}
-
-type FahrzeugRow = {
-  id: string
-  interne_nr: string | null
-  kennzeichen: string | null
-  art: FahrzeugArt
-  hersteller: string | null
-  modell: string | null
-  fin: string | null
-  erstzulassung: Datum | null
-  zgm_kg: number | null
-  bbh_kmh: number | null
-  fs_klasse: string | null
-  status: FahrzeugStatus
-  gesperrt_grund: string | null
-  standort: string | null
-  stammfahrer_id: string | null
-  kolonne_id: string | null
-  km_stand: number | null
-  bh_stand: number | null
-  versicherung: string | null
-  tankkarte: string | null
-  schluessel_info: string | null
-  notizen: string | null
-  qr_token: string
-  erstellt_am: Ts
-  aktualisiert_am: Ts
-}
-
-type PruefartRow = {
-  id: string
-  kurzname: string
-  name: string
-  objekt_typ: PruefObjekt
-  intervall_monate: number | null
-  intervall_tage: number | null
-  intervall_km: number | null
-  intervall_bh: number | null
-  erstintervall_monate: number | null
-  monatsende: boolean
-  vorlauf_tage: number
-  vorlauf_km: number | null
-  vorlauf_bh: number | null
-  gilt_fuer_arten: FahrzeugArt[]
-  zgm_min_kg: number | null
-  zgm_max_kg: number | null
-  bbh_min_kmh: number | null
-  bbh_max_kmh: number | null
-  auto_zuordnen: boolean
-  beschreibung: string | null
-  grundlage: string | null
-  aktiv: boolean
-  sortierung: number
-  erstellt_am: Ts
-  aktualisiert_am: Ts
-}
-
-type FahrzeugPruefartRow = {
-  fahrzeug_id: string
-  pruefart_id: string
-  aktiv: boolean
-  intervall_monate: number | null
-  intervall_tage: number | null
-  intervall_km: number | null
-  intervall_bh: number | null
-  notiz: string | null
-}
-
-type PruefungRow = {
-  id: string
-  fahrzeug_id: string
-  pruefart_id: string
-  faellig_am: Datum | null
-  faellig_km: number | null
-  faellig_bh: number | null
-  faellig_quelle: FaelligkeitQuelle
-  erledigt_am: Datum | null
-  km_bei_erledigung: number | null
-  bh_bei_erledigung: number | null
-  pruefer: string | null
-  ergebnis: PruefErgebnis | null
-  maengel: string | null
-  dokument_pfad: string | null
-  notiz: string | null
-  erstellt_von: string | null
-  erledigt_von: string | null
-  erstellt_am: Ts
-  aktualisiert_am: Ts
-}
-
-/** Insert: Pflichtfelder bleiben Pflicht, alles mit Default/NULL optional. */
-type Insert<Row, Pflicht extends keyof Row> = Pick<Row, Pflicht> & Partial<Omit<Row, Pflicht>>
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
 export type Database = {
-  __InternalSupabase: { PostgrestVersion: '13' }
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
   public: {
     Tables: {
+      fahrzeug_pruefarten: {
+        Row: {
+          aktiv: boolean
+          fahrzeug_id: string
+          intervall_bh: number | null
+          intervall_km: number | null
+          intervall_monate: number | null
+          intervall_tage: number | null
+          notiz: string | null
+          pruefart_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aktiv?: boolean
+          fahrzeug_id: string
+          intervall_bh?: number | null
+          intervall_km?: number | null
+          intervall_monate?: number | null
+          intervall_tage?: number | null
+          notiz?: string | null
+          pruefart_id: string
+        }
+        Update: {
+          aktiv?: boolean
+          fahrzeug_id?: string
+          intervall_bh?: number | null
+          intervall_km?: number | null
+          intervall_monate?: number | null
+          intervall_tage?: number | null
+          notiz?: string | null
+          pruefart_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fahrzeug_pruefarten_fahrzeug_id_fkey"
+            columns: ["fahrzeug_id"]
+            isOneToOne: false
+            referencedRelation: "fahrzeuge"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fahrzeug_pruefarten_pruefart_id_fkey"
+            columns: ["pruefart_id"]
+            isOneToOne: false
+            referencedRelation: "pruefarten"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fahrzeuge: {
+        Row: {
+          aktualisiert_am: string
+          art: Database["public"]["Enums"]["fahrzeug_art"]
+          bbh_kmh: number | null
+          bh_stand: number | null
+          erstellt_am: string
+          erstzulassung: string | null
+          fin: string | null
+          fs_klasse: string | null
+          gesperrt_grund: string | null
+          hersteller: string | null
+          id: string
+          interne_nr: string | null
+          kennzeichen: string | null
+          km_stand: number | null
+          kolonne_id: string | null
+          modell: string | null
+          notizen: string | null
+          qr_token: string
+          schluessel_info: string | null
+          stammfahrer_id: string | null
+          standort: string | null
+          status: Database["public"]["Enums"]["fahrzeug_status"]
+          tankkarte: string | null
+          versicherung: string | null
+          zgm_kg: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          aktualisiert_am?: string
+          art: Database["public"]["Enums"]["fahrzeug_art"]
+          bbh_kmh?: number | null
+          bh_stand?: number | null
+          erstellt_am?: string
+          erstzulassung?: string | null
+          fin?: string | null
+          fs_klasse?: string | null
+          gesperrt_grund?: string | null
+          hersteller?: string | null
+          id?: string
+          interne_nr?: string | null
+          kennzeichen?: string | null
+          km_stand?: number | null
+          kolonne_id?: string | null
+          modell?: string | null
+          notizen?: string | null
+          qr_token?: string
+          schluessel_info?: string | null
+          stammfahrer_id?: string | null
+          standort?: string | null
+          status?: Database["public"]["Enums"]["fahrzeug_status"]
+          tankkarte?: string | null
+          versicherung?: string | null
+          zgm_kg?: number | null
+        }
+        Update: {
+          aktualisiert_am?: string
+          art?: Database["public"]["Enums"]["fahrzeug_art"]
+          bbh_kmh?: number | null
+          bh_stand?: number | null
+          erstellt_am?: string
+          erstzulassung?: string | null
+          fin?: string | null
+          fs_klasse?: string | null
+          gesperrt_grund?: string | null
+          hersteller?: string | null
+          id?: string
+          interne_nr?: string | null
+          kennzeichen?: string | null
+          km_stand?: number | null
+          kolonne_id?: string | null
+          modell?: string | null
+          notizen?: string | null
+          qr_token?: string
+          schluessel_info?: string | null
+          stammfahrer_id?: string | null
+          standort?: string | null
+          status?: Database["public"]["Enums"]["fahrzeug_status"]
+          tankkarte?: string | null
+          versicherung?: string | null
+          zgm_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fahrzeuge_kolonne_id_fkey"
+            columns: ["kolonne_id"]
+            isOneToOne: false
+            referencedRelation: "kolonnen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fahrzeuge_stammfahrer_id_fkey"
+            columns: ["stammfahrer_id"]
+            isOneToOne: false
+            referencedRelation: "mitarbeiter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kolonnen: {
-        Row: KolonneRow
-        Insert: Insert<KolonneRow, 'name'>
-        Update: Partial<KolonneRow>
+        Row: {
+          aktiv: boolean
+          erstellt_am: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          aktiv?: boolean
+          erstellt_am?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          aktiv?: boolean
+          erstellt_am?: string
+          id?: string
+          name?: string
+        }
         Relationships: []
       }
       mitarbeiter: {
-        Row: MitarbeiterRow
-        Insert: Insert<MitarbeiterRow, 'vorname' | 'nachname'>
-        Update: Partial<MitarbeiterRow>
-        Relationships: []
-      }
-      fahrzeuge: {
-        Row: FahrzeugRow
-        Insert: Insert<FahrzeugRow, 'art'>
-        Update: Partial<FahrzeugRow>
-        Relationships: []
+        Row: {
+          aktiv: boolean
+          aktualisiert_am: string
+          email: string | null
+          erstellt_am: string
+          id: string
+          ist_geschaeftsfuehrung: boolean
+          kolonne_id: string | null
+          nachname: string
+          personalnummer: string | null
+          rolle: Database["public"]["Enums"]["rolle"]
+          telefon: string | null
+          user_id: string | null
+          vorname: string
+          zugang: Database["public"]["Enums"]["zugang_art"]
+        }
+        ComputedFields: never
+        Insert: {
+          aktiv?: boolean
+          aktualisiert_am?: string
+          email?: string | null
+          erstellt_am?: string
+          id?: string
+          ist_geschaeftsfuehrung?: boolean
+          kolonne_id?: string | null
+          nachname: string
+          personalnummer?: string | null
+          rolle?: Database["public"]["Enums"]["rolle"]
+          telefon?: string | null
+          user_id?: string | null
+          vorname: string
+          zugang?: Database["public"]["Enums"]["zugang_art"]
+        }
+        Update: {
+          aktiv?: boolean
+          aktualisiert_am?: string
+          email?: string | null
+          erstellt_am?: string
+          id?: string
+          ist_geschaeftsfuehrung?: boolean
+          kolonne_id?: string | null
+          nachname?: string
+          personalnummer?: string | null
+          rolle?: Database["public"]["Enums"]["rolle"]
+          telefon?: string | null
+          user_id?: string | null
+          vorname?: string
+          zugang?: Database["public"]["Enums"]["zugang_art"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mitarbeiter_kolonne_id_fkey"
+            columns: ["kolonne_id"]
+            isOneToOne: false
+            referencedRelation: "kolonnen"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pruefarten: {
-        Row: PruefartRow
-        Insert: Insert<PruefartRow, 'kurzname' | 'name'>
-        Update: Partial<PruefartRow>
-        Relationships: []
-      }
-      fahrzeug_pruefarten: {
-        Row: FahrzeugPruefartRow
-        Insert: Insert<FahrzeugPruefartRow, 'fahrzeug_id' | 'pruefart_id'>
-        Update: Partial<FahrzeugPruefartRow>
+        Row: {
+          aktiv: boolean
+          aktualisiert_am: string
+          auto_zuordnen: boolean
+          bbh_max_kmh: number | null
+          bbh_min_kmh: number | null
+          beschreibung: string | null
+          erstellt_am: string
+          erstintervall_monate: number | null
+          gilt_fuer_arten: Database["public"]["Enums"]["fahrzeug_art"][]
+          grundlage: string | null
+          id: string
+          intervall_bh: number | null
+          intervall_km: number | null
+          intervall_monate: number | null
+          intervall_tage: number | null
+          kurzname: string
+          monatsende: boolean
+          name: string
+          objekt_typ: Database["public"]["Enums"]["pruef_objekt"]
+          sortierung: number
+          vorlauf_bh: number | null
+          vorlauf_km: number | null
+          vorlauf_tage: number
+          zgm_max_kg: number | null
+          zgm_min_kg: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          aktiv?: boolean
+          aktualisiert_am?: string
+          auto_zuordnen?: boolean
+          bbh_max_kmh?: number | null
+          bbh_min_kmh?: number | null
+          beschreibung?: string | null
+          erstellt_am?: string
+          erstintervall_monate?: number | null
+          gilt_fuer_arten?: Database["public"]["Enums"]["fahrzeug_art"][]
+          grundlage?: string | null
+          id?: string
+          intervall_bh?: number | null
+          intervall_km?: number | null
+          intervall_monate?: number | null
+          intervall_tage?: number | null
+          kurzname: string
+          monatsende?: boolean
+          name: string
+          objekt_typ?: Database["public"]["Enums"]["pruef_objekt"]
+          sortierung?: number
+          vorlauf_bh?: number | null
+          vorlauf_km?: number | null
+          vorlauf_tage?: number
+          zgm_max_kg?: number | null
+          zgm_min_kg?: number | null
+        }
+        Update: {
+          aktiv?: boolean
+          aktualisiert_am?: string
+          auto_zuordnen?: boolean
+          bbh_max_kmh?: number | null
+          bbh_min_kmh?: number | null
+          beschreibung?: string | null
+          erstellt_am?: string
+          erstintervall_monate?: number | null
+          gilt_fuer_arten?: Database["public"]["Enums"]["fahrzeug_art"][]
+          grundlage?: string | null
+          id?: string
+          intervall_bh?: number | null
+          intervall_km?: number | null
+          intervall_monate?: number | null
+          intervall_tage?: number | null
+          kurzname?: string
+          monatsende?: boolean
+          name?: string
+          objekt_typ?: Database["public"]["Enums"]["pruef_objekt"]
+          sortierung?: number
+          vorlauf_bh?: number | null
+          vorlauf_km?: number | null
+          vorlauf_tage?: number
+          zgm_max_kg?: number | null
+          zgm_min_kg?: number | null
+        }
         Relationships: []
       }
       pruefungen: {
-        Row: PruefungRow
-        Insert: Insert<PruefungRow, 'fahrzeug_id' | 'pruefart_id'>
-        Update: Partial<PruefungRow>
-        Relationships: []
+        Row: {
+          aktualisiert_am: string
+          bh_bei_erledigung: number | null
+          dokument_pfad: string | null
+          ergebnis: Database["public"]["Enums"]["pruef_ergebnis"] | null
+          erledigt_am: string | null
+          erledigt_von: string | null
+          erstellt_am: string
+          erstellt_von: string | null
+          faellig_am: string | null
+          faellig_bh: number | null
+          faellig_km: number | null
+          faellig_quelle: Database["public"]["Enums"]["faelligkeit_quelle"]
+          fahrzeug_id: string
+          id: string
+          km_bei_erledigung: number | null
+          maengel: string | null
+          notiz: string | null
+          pruefart_id: string
+          pruefer: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aktualisiert_am?: string
+          bh_bei_erledigung?: number | null
+          dokument_pfad?: string | null
+          ergebnis?: Database["public"]["Enums"]["pruef_ergebnis"] | null
+          erledigt_am?: string | null
+          erledigt_von?: string | null
+          erstellt_am?: string
+          erstellt_von?: string | null
+          faellig_am?: string | null
+          faellig_bh?: number | null
+          faellig_km?: number | null
+          faellig_quelle?: Database["public"]["Enums"]["faelligkeit_quelle"]
+          fahrzeug_id: string
+          id?: string
+          km_bei_erledigung?: number | null
+          maengel?: string | null
+          notiz?: string | null
+          pruefart_id: string
+          pruefer?: string | null
+        }
+        Update: {
+          aktualisiert_am?: string
+          bh_bei_erledigung?: number | null
+          dokument_pfad?: string | null
+          ergebnis?: Database["public"]["Enums"]["pruef_ergebnis"] | null
+          erledigt_am?: string | null
+          erledigt_von?: string | null
+          erstellt_am?: string
+          erstellt_von?: string | null
+          faellig_am?: string | null
+          faellig_bh?: number | null
+          faellig_km?: number | null
+          faellig_quelle?: Database["public"]["Enums"]["faelligkeit_quelle"]
+          fahrzeug_id?: string
+          id?: string
+          km_bei_erledigung?: number | null
+          maengel?: string | null
+          notiz?: string | null
+          pruefart_id?: string
+          pruefer?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pruefungen_erledigt_von_fkey"
+            columns: ["erledigt_von"]
+            isOneToOne: false
+            referencedRelation: "mitarbeiter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pruefungen_erstellt_von_fkey"
+            columns: ["erstellt_von"]
+            isOneToOne: false
+            referencedRelation: "mitarbeiter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pruefungen_fahrzeug_id_fkey"
+            columns: ["fahrzeug_id"]
+            isOneToOne: false
+            referencedRelation: "fahrzeuge"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pruefungen_pruefart_id_fkey"
+            columns: ["pruefart_id"]
+            isOneToOne: false
+            referencedRelation: "pruefarten"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
       v_offene_fristen: {
         Row: {
-          pruefung_id: string
-          fahrzeug_id: string
-          pruefart_id: string
-          faellig_am: Datum | null
-          faellig_km: number | null
+          art: Database["public"]["Enums"]["fahrzeug_art"] | null
+          bh_stand: number | null
+          faellig_am: string | null
           faellig_bh: number | null
-          faellig_quelle: FaelligkeitQuelle
-          pruefart_name: string
-          pruefart_kurzname: string
-          vorlauf_tage: number
-          vorlauf_km: number | null
-          vorlauf_bh: number | null
+          faellig_km: number | null
+          faellig_quelle:
+            | Database["public"]["Enums"]["faelligkeit_quelle"]
+            | null
+          fahrzeug_id: string | null
           interne_nr: string | null
           kennzeichen: string | null
-          art: FahrzeugArt
-          status: FahrzeugStatus
           km_stand: number | null
-          bh_stand: number | null
           kolonne_id: string | null
+          pruefart_id: string | null
+          pruefart_kurzname: string | null
+          pruefart_name: string | null
+          pruefung_id: string | null
+          status: Database["public"]["Enums"]["fahrzeug_status"] | null
+          vorlauf_bh: number | null
+          vorlauf_km: number | null
+          vorlauf_tage: number | null
         }
-        Relationships: []
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "fahrzeuge_kolonne_id_fkey"
+            columns: ["kolonne_id"]
+            isOneToOne: false
+            referencedRelation: "kolonnen"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pruefungen_fahrzeug_id_fkey"
+            columns: ["fahrzeug_id"]
+            isOneToOne: false
+            referencedRelation: "fahrzeuge"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pruefungen_pruefart_id_fkey"
+            columns: ["pruefart_id"]
+            isOneToOne: false
+            referencedRelation: "pruefarten"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
+      fahrzeug_kolonne_setzen: {
+        Args: { p_fahrzeug_id: string; p_kolonne_id: string }
+        Returns: undefined
+      }
+      ping: { Args: Record<PropertyKey, never>; Returns: number }
       pruefung_erledigen: {
         Args: {
+          p_bh?: number
+          p_dokument_pfad?: string
+          p_ergebnis?: Database["public"]["Enums"]["pruef_ergebnis"]
+          p_erledigt_am: string
+          p_km?: number
+          p_maengel?: string
+          p_naechste_faellig_am?: string
+          p_naechste_faellig_bh?: number
+          p_naechste_faellig_km?: number
+          p_naechste_quelle?: Database["public"]["Enums"]["faelligkeit_quelle"]
+          p_pruefer?: string
           p_pruefung_id: string
-          p_erledigt_am: Datum
-          p_pruefer?: string | null
-          p_ergebnis?: PruefErgebnis | null
-          p_maengel?: string | null
-          p_dokument_pfad?: string | null
-          p_km?: number | null
-          p_bh?: number | null
-          p_naechste_faellig_am?: Datum | null
-          p_naechste_faellig_km?: number | null
-          p_naechste_faellig_bh?: number | null
-          p_naechste_quelle?: FaelligkeitQuelle
         }
-        Returns: string | null
-      }
-      fahrzeug_kolonne_setzen: {
-        Args: { p_fahrzeug_id: string; p_kolonne_id: string | null }
-        Returns: undefined
+        Returns: string
       }
     }
     Enums: {
-      rolle: Rolle
-      zugang_art: ZugangArt
-      fahrzeug_art: FahrzeugArt
-      fahrzeug_status: FahrzeugStatus
-      pruef_objekt: PruefObjekt
-      faelligkeit_quelle: FaelligkeitQuelle
-      pruef_ergebnis: PruefErgebnis
+      faelligkeit_quelle: "berechnet" | "manuell" | "import"
+      fahrzeug_art:
+        | "pkw"
+        | "transporter"
+        | "lkw"
+        | "lof_zugmaschine"
+        | "kommunaltrecker"
+        | "radlader"
+        | "bagger"
+        | "anhaenger"
+        | "brechanlage"
+        | "sonstiges"
+      fahrzeug_status: "aktiv" | "werkstatt" | "gesperrt" | "abgemeldet"
+      pruef_ergebnis:
+        | "ohne_maengel"
+        | "geringe_maengel"
+        | "erhebliche_maengel"
+        | "nicht_bestanden"
+      pruef_objekt: "fahrzeug" | "geraet" | "mitarbeiter"
+      rolle: "admin" | "kolonnenfuehrer" | "fahrer"
+      zugang_art: "keiner" | "email" | "pin"
     }
-    CompositeTypes: { [_ in never]: never }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
 }
 
-type Public = Database['public']
-export type Tables<T extends keyof Public['Tables']> = Public['Tables'][T]['Row']
-export type TablesInsert<T extends keyof Public['Tables']> = Public['Tables'][T]['Insert']
-export type TablesUpdate<T extends keyof Public['Tables']> = Public['Tables'][T]['Update']
-export type Views<T extends keyof Public['Views']> = Public['Views'][T]['Row']
-export type Enums<T extends keyof Public['Enums']> = Public['Enums'][T]
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      faelligkeit_quelle: ["berechnet", "manuell", "import"],
+      fahrzeug_art: [
+        "pkw",
+        "transporter",
+        "lkw",
+        "lof_zugmaschine",
+        "kommunaltrecker",
+        "radlader",
+        "bagger",
+        "anhaenger",
+        "brechanlage",
+        "sonstiges",
+      ],
+      fahrzeug_status: ["aktiv", "werkstatt", "gesperrt", "abgemeldet"],
+      pruef_ergebnis: [
+        "ohne_maengel",
+        "geringe_maengel",
+        "erhebliche_maengel",
+        "nicht_bestanden",
+      ],
+      pruef_objekt: ["fahrzeug", "geraet", "mitarbeiter"],
+      rolle: ["admin", "kolonnenfuehrer", "fahrer"],
+      zugang_art: ["keiner", "email", "pin"],
+    },
+  },
+} as const

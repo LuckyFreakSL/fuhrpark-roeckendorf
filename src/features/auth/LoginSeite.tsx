@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { KeyRound, Mail } from 'lucide-react'
 import { Eingabe, Hinweis, Knopf } from '@/components/ui'
 import { fehlertext, istKonfiguriert, supabase } from '@/lib/supabase'
+import { bereinigeEingabe, leseAnmeldeEingabe } from './magicLink'
 import { istGueltigePin, istGueltigePersonalnummer, pinLoginAdresse, PIN_LAENGE } from '@shared/zugang.ts'
 
 type Modus = 'buero' | 'fahrer'
@@ -72,6 +73,7 @@ function EmailCodeLogin() {
   const [codeGesendet, setCodeGesendet] = useState(false)
   const [laedt, setLaedt] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
+  const [hinweisVerzoegert, setHinweisVerzoegert] = useState(false)
 
   const codeAnfordern = async (e: FormEvent) => {
     e.preventDefault()
@@ -82,15 +84,22 @@ function EmailCodeLogin() {
       options: { shouldCreateUser: false },
     })
     setLaedt(false)
-    if (error) return setFehler(fehlertext(error))
+    // 504: Der Mailversand hat das Zeitlimit überschritten – die Mail kommt meist trotzdem an
+    if (error && error.status !== 504) return setFehler(fehlertext(error))
+    setHinweisVerzoegert(Boolean(error))
     setCodeGesendet(true)
   }
 
   const codePruefen = async (e: FormEvent) => {
     e.preventDefault()
     setFehler(null)
+    const eingabe = leseAnmeldeEingabe(code)
+    if (!eingabe) return setFehler('Bitte den 6-stelligen Code oder den kompletten Link aus der E-Mail einfügen.')
     setLaedt(true)
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' })
+    const { error } =
+      eingabe.art === 'code'
+        ? await supabase.auth.verifyOtp({ email: email.trim(), token: eingabe.code, type: 'email' })
+        : await supabase.auth.verifyOtp({ token_hash: eingabe.tokenHash, type: 'email' })
     setLaedt(false)
     if (error) setFehler(fehlertext(error))
   }
@@ -111,6 +120,11 @@ function EmailCodeLogin() {
         <Knopf type="submit" laedt={laedt}>
           Code per E-Mail senden
         </Knopf>
+        {email.includes('@') && (
+          <Knopf variante="leise" onClick={() => setCodeGesendet(true)}>
+            Ich habe schon einen Code
+          </Knopf>
+        )}
       </form>
     )
   }
@@ -118,20 +132,28 @@ function EmailCodeLogin() {
   return (
     <form onSubmit={codePruefen} className="flex flex-col gap-4">
       <Hinweis>
-        Wir haben einen Code an <strong>{email}</strong> geschickt. Bitte hier eintippen – nicht auf einen Link klicken.
+        {hinweisVerzoegert ? (
+          <>
+            Der Versand an <strong>{email}</strong> dauert gerade länger. Der Code kommt meist trotzdem in den nächsten Minuten – sonst
+            neu anfordern.
+          </>
+        ) : (
+          <>
+            Wir haben einen Code an <strong>{email}</strong> geschickt. Bitte hier eintippen – nicht auf einen Link klicken.
+          </>
+        )}
       </Hinweis>
       <Eingabe
         label="Code aus der E-Mail"
-        inputMode="numeric"
+        inputMode={code.startsWith('http') ? 'url' : 'numeric'}
         autoComplete="one-time-code"
-        pattern="\d{6,8}"
-        maxLength={8}
         required
         autoFocus
-        className="text-center font-cond text-3xl tracking-[0.4em]"
+        className={code.startsWith('http') ? 'text-sm' : 'text-center font-cond text-3xl tracking-[0.4em]'}
         value={code}
-        onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+        onChange={(e) => setCode(bereinigeEingabe(e.target.value))}
       />
+      <p className="text-sm text-tinte-2">Kam ein Link statt eines Codes? Link kopieren (nicht anklicken) und hier einfügen.</p>
       {fehler && <Hinweis art="fehler">{fehler}</Hinweis>}
       <Knopf type="submit" laedt={laedt}>
         Anmelden
