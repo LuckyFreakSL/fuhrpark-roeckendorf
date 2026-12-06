@@ -1,0 +1,30 @@
+# Verhindert, dass Supabase-Free-Projekte nach 7 Tagen Inaktivität pausiert werden.
+# Ruft die Funktion public.ping() auf (liest keine Daten). Dev-Projekt optional über DEV_*-Variablen.
+name: Keepalive
+
+on:
+  schedule:
+    - cron: '17 6 * * 1,4' # Mo + Do, 06:17 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        umgebung: [prod, dev]
+    steps:
+      - name: Ping
+        env:
+          URL: ${{ matrix.umgebung == 'prod' && vars.VITE_SUPABASE_URL || vars.DEV_SUPABASE_URL }}
+          KEY: ${{ matrix.umgebung == 'prod' && vars.VITE_SUPABASE_PUBLISHABLE_KEY || vars.DEV_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "Keine Variablen für ${{ matrix.umgebung }} – übersprungen."
+            exit 0
+          fi
+          curl -fsS --retry 3 -X POST "$URL/rest/v1/rpc/ping" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'

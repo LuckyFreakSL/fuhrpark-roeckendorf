@@ -1,0 +1,55 @@
+# Nächtliche Datenbank-Sicherung des Produktiv-Projekts (Free-Plan hat keine Backups).
+# Das Repo ist öffentlich und Artefakte sind für angemeldete GitHub-Nutzer abrufbar. Deshalb:
+#   * asymmetrisch verschlüsselt mit age – im Repo liegt nur der ÖFFENTLICHE Schlüssel,
+#     der private Schlüssel liegt ausschließlich offline beim Admin (Passwortmanager)
+#   * ohne Auth-Schema (keine Passwort-/PIN-Hashes); Zugänge werden nach einer
+#     Wiederherstellung in der App neu vergeben
+# Benötigt: Secret SUPABASE_DB_URL (Session-Pooler-Verbindung), Variable BACKUP_AGE_RECIPIENT (age1…)
+# Wiederherstellen: siehe README → „Backups“.
+name: Backup
+
+on:
+  schedule:
+    - cron: '30 2 * * *' # täglich 02:30 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Voraussetzungen prüfen
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          EMPFAENGER: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$EMPFAENGER" ]; then
+            echo "::error::Secret SUPABASE_DB_URL oder Variable BACKUP_AGE_RECIPIENT fehlt"
+            exit 1
+          fi
+          case "$EMPFAENGER" in age1*) ;; *) echo "::error::BACKUP_AGE_RECIPIENT muss ein öffentlicher age-Schlüssel (age1…) sein"; exit 1 ;; esac
+          sudo apt-get install -y -qq age > /dev/null
+
+      - name: Sichern und verschlüsseln
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          EMPFAENGER: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          STAMP=$(date -u +%Y-%m-%d)
+          # Klartext berührt nie die Platte: pg_dump → age → Datei
+          docker run --rm -e DB_URL postgres:18 sh -c \
+            'pg_dump "$DB_URL" --no-owner --no-privileges --schema=public --schema=private --format=custom' \
+            | age -r "$EMPFAENGER" -o "fuhrpark-$STAMP.dump.age"
+          test -s "fuhrpark-$STAMP.dump.age"
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ env.STAMP }}
+          path: fuhrpark-*.dump.age
+          retention-days: 30
+          if-no-files-found: error
