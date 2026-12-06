@@ -29,6 +29,7 @@ jobs:
             echo "::error::Secret SUPABASE_DB_URL oder Variable BACKUP_AGE_RECIPIENT fehlt"
             exit 1
           fi
+          case "$DB_URL" in postgres://*@*|postgresql://*@*) ;; *) echo "::error::SUPABASE_DB_URL muss die Session-Pooler-URI sein (postgresql://postgres.<ref>:<passwort>@…pooler.supabase.com:5432/postgres)"; exit 1 ;; esac
           case "$EMPFAENGER" in age1*) ;; *) echo "::error::BACKUP_AGE_RECIPIENT muss ein öffentlicher age-Schlüssel (age1…) sein"; exit 1 ;; esac
           # age aus apt ist zu alt für Post-Quantum-Schlüssel (age1pq1…) – feste Version, über sum.golang.org geprüft
           go install filippo.io/age/cmd/age@v1.4.0
