@@ -30,7 +30,9 @@ jobs:
             exit 1
           fi
           case "$EMPFAENGER" in age1*) ;; *) echo "::error::BACKUP_AGE_RECIPIENT muss ein öffentlicher age-Schlüssel (age1…) sein"; exit 1 ;; esac
-          sudo apt-get install -y -qq age > /dev/null
+          # age aus apt ist zu alt für Post-Quantum-Schlüssel (age1pq1…) – feste Version, über sum.golang.org geprüft
+          go install filippo.io/age/cmd/age@v1.4.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Sichern und verschlüsseln
         env:
